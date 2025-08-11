@@ -1,0 +1,35 @@
+const express = require("express");
+const fetch = require("node-fetch");
+const cors = require("cors");
+const cheerio = require("cheerio");
+
+const app = express();
+app.use(cors());
+
+app.get("/api/products", async (req, res) => {
+  try {
+    const url = "https://www.zara.com/tr/tr/kadin-yeni-gelenler-l1001.html";
+    const response = await fetch(url);
+    const html = await response.text();
+    const $ = cheerio.load(html);
+
+    const products = [];
+
+    $("article.product-grid-product").each((i, el) => {
+      const name = $(el).find("a.link").attr("aria-label");
+      const price = $(el).find("span.price-amount").first().text();
+      const img = $(el).find("img.product-media-image").attr("data-src") || $(el).find("img.product-media-image").attr("src");
+
+      if (name && price && img) {
+        products.push({ name, price, img: img.startsWith("http") ? img : "https:" + img });
+      }
+    });
+
+    res.json(products);
+  } catch (error) {
+    res.status(500).json({ error: error.toString() });
+  }
+});
+
+const port = process.env.PORT || 3001;
+app.listen(port, () => console.log(`Server listening on port ${port}`));
